@@ -1,0 +1,8 @@
+streamlit
+matplotlib
+numpy
+pandas
+altair
+plotly
+scikit-learn
+imbalanced-learn
