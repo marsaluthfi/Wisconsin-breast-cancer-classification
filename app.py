@@ -261,13 +261,14 @@ for model_name, probabilities in comparison_probabilities.items():
 comparison_df = pd.DataFrame(comparison_rows)
 
 # Tab memisahkan informasi dataset, analisis PCA, dan evaluasi model.
-tab_data, tab_pca, tab_comparison, tab_evaluation, tab_prediction = st.tabs(
+tab_data, tab_pca, tab_comparison, tab_evaluation, tab_prediction, tab_group = st.tabs(
     [
         "Dataset",
         "Analisis PCA",
         "Perbandingan Model",
         "Evaluasi Model",
         "Coba Prediksi",
+        "Kelompok & Referensi",
     ]
 )
 
@@ -323,6 +324,14 @@ with tab_data:
 
     with st.expander("Lihat data hasil preprocessing"):
         st.dataframe(clean_data, use_container_width=True, hide_index=True)
+
+    st.download_button(
+        "Download dataset hasil preprocessing (CSV)",
+        data=clean_data.to_csv(index=False).encode("utf-8-sig"),
+        file_name="breast_cancer_wisconsin_preprocessed.csv",
+        mime="text/csv",
+        help="Unduh seluruh data bersih yang ditampilkan pada aplikasi.",
+    )
 
 with tab_pca:
     # Menjelaskan jumlah komponen PCA dan informasi yang berhasil dipertahankan.
@@ -632,6 +641,28 @@ with tab_prediction:
             "Hasil ini hanya demonstrasi model pembelajaran dan tidak dapat digunakan "
             "sebagai diagnosis medis."
         )
+
+with tab_group:
+    st.header("Kelompok")
+    team_members = pd.DataFrame(
+        [
+            {"Nama": "Adhitia Tri Andhika Rudolfo", "NIM": "241011400660"},
+            {"Nama": "Marsa Luthfi Febrian", "NIM": "241011402251"},
+            {"Nama": "Raihan Fradita", "NIM": "241011400656"},
+        ]
+    )
+    st.dataframe(team_members, use_container_width=True, hide_index=True)
+
+    st.header("Referensi")
+    st.markdown(
+        """
+        - [UCI Machine Learning Repository — Breast Cancer Wisconsin (Original)](https://archive.ics.uci.edu/dataset/15/breast+cancer+wisconsin+original)
+        - [Streamlit — `st.download_button`](https://docs.streamlit.io/develop/api-reference/widgets/st.download_button)
+        - [pandas — `DataFrame.to_csv`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_csv.html)
+        - [scikit-learn — PCA](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html)
+        - [scikit-learn — SVC](https://scikit-learn.org/stable/modules/generated/sklearn.svm.SVC.html)
+        """
+    )
 
 st.caption(
     "Aplikasi ini untuk demonstrasi pembelajaran machine learning, bukan alat diagnosis medis."
