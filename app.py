@@ -261,13 +261,22 @@ for model_name, probabilities in comparison_probabilities.items():
 comparison_df = pd.DataFrame(comparison_rows)
 
 # Tab memisahkan informasi dataset, analisis PCA, dan evaluasi model.
-tab_data, tab_pca, tab_comparison, tab_evaluation, tab_prediction, tab_group = st.tabs(
+(
+    tab_data,
+    tab_pca,
+    tab_comparison,
+    tab_evaluation,
+    tab_prediction,
+    tab_conclusion,
+    tab_group,
+) = st.tabs(
     [
         "Dataset",
         "Analisis PCA",
         "Perbandingan Model",
         "Evaluasi Model",
         "Coba Prediksi",
+        "Kesimpulan",
         "Kelompok & Referensi",
     ]
 )
@@ -641,6 +650,56 @@ with tab_prediction:
             "Hasil ini hanya demonstrasi model pembelajaran dan tidak dapat digunakan "
             "sebagai diagnosis medis."
         )
+
+with tab_conclusion:
+    st.header("6. Kesimpulan")
+
+    best_model = comparison_df.sort_values(
+        ["Recall", "ROC-AUC"],
+        ascending=False,
+    ).iloc[0]
+    tn_eval, fp_eval, fn_eval, tp_eval = cm.ravel()
+    retained_variance = pca_model.explained_variance_ratio_.sum() * 100
+
+    summary_cols = st.columns(4)
+    summary_cols[0].metric("Data bersih", len(clean_data))
+    summary_cols[1].metric(
+        "Reduksi PCA 90%",
+        f"{pca_model.n_components_} / {X.shape[1]} fitur",
+    )
+    summary_cols[2].metric("Model terbaik (0.50)", best_model["Model"])
+    summary_cols[3].metric(
+        f"Recall SVM (thr {threshold:.2f})",
+        f"{recall * 100:.2f}%",
+    )
+
+    st.subheader("Ringkasan Hasil")
+    st.markdown(
+        f"""
+        1. **Preprocessing & Penyeimbangan Data**: Dataset Breast Cancer Wisconsin dibersihkan menjadi **{len(clean_data)} baris** dengan **{X.shape[1]} fitur** (imputasi median pada `Bare_Nuclei`, penghapusan duplikat dan `Sample_code_number`). Data dibagi **80% training ({len(y_train)} baris)** dan **20% testing ({len(y_test)} baris)**, kemudian SMOTE menyeimbangkan data training menjadi **{len(y_train_balanced)} baris** sementara data testing tetap asli.
+        2. **Reduksi Dimensi PCA**: PCA dengan target variansi 90% mereduksi **{X.shape[1]} fitur** menjadi **{pca_model.n_components_} komponen utama** dengan variansi informasi yang dipertahankan sebesar **{retained_variance:.2f}%**.
+        3. **Perbandingan Model (Threshold 0.50)**: Berdasarkan prioritas metrik medis (**Recall** lalu **ROC-AUC**), model terbaik adalah **{best_model['Model']}** dengan Recall **{best_model['Recall'] * 100:.2f}%**, Accuracy **{best_model['Accuracy'] * 100:.2f}%**, Balanced Accuracy **{best_model['Balanced Accuracy'] * 100:.2f}%**, dan ROC-AUC **{best_model['ROC-AUC'] * 100:.2f}%**.
+        4. **Evaluasi SVM + PCA pada Threshold {threshold:.2f}**: Model menghasilkan Accuracy **{accuracy * 100:.2f}%**, Balanced Accuracy **{balanced_accuracy * 100:.2f}%**, Precision **{precision * 100:.2f}%**, Recall **{recall * 100:.2f}%**, F1-Score **{f1 * 100:.2f}%**, ROC-AUC **{roc_auc * 100:.2f}%**, dan Log Loss **{loss:.4f}** (True Positive: **{tp_eval}**, True Negative: **{tn_eval}**, False Positive: **{fp_eval}**, False Negative: **{fn_eval}**).
+        """
+    )
+
+    if fn_eval == 0:
+        st.success(
+            f"Pada threshold {threshold:.2f}, model SVM + PCA tidak menghasilkan False Negative "
+            "sehingga seluruh kasus Malignant pada data uji berhasil terdeteksi."
+        )
+    else:
+        st.warning(
+            f"Pada threshold {threshold:.2f}, masih terdapat {fn_eval} False Negative. "
+            "Menurunkan threshold di sidebar dapat meningkatkan Recall agar kasus Malignant tidak terlewat, "
+            "meski berpotensi menambah False Positive."
+        )
+
+    st.info(
+        "Keseluruhan pipeline (StandardScaler → SMOTE pada data training → PCA 90% → SVM RBF) "
+        "menunjukkan performa klasifikasi yang baik untuk studi pembelajaran machine learning, "
+        "namun tetap bukan pengganti diagnosis medis profesional."
+    )
 
 with tab_group:
     st.header("Kelompok")
